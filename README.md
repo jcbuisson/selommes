@@ -7,12 +7,101 @@ Express-X plugins 5.0.3 reconciles Electric snapshots in three database queries,
 independent of row count. The shared sync owner keeps its stream active when its
 tab is hidden so visible follower tabs still receive updates.
 
-## Admin
-```js
-npx @jcbuisson/selommes-client user list
-npx @jcbuisson/selommes-client range list
-npx @jcbuisson/selommes-client range --help
+## Admin CLI
+
+Run the published client with `npx`, or use the local script from `frontend/`
+after installing dependencies. The following commands are equivalent. Keep
+the extra `--` with npm so it forwards options to the CLI.
+
+```sh
+npx @jcbuisson/selommes-client range edit --help
+npm run selommes-client -- range edit --help
 ```
+
+**The default backend is `https://selommes.jcbuisson.dev`.** Create, edit and
+delete commands change the selected calendar immediately. To try the examples
+on the development backend, run this first in the same shell.
+
+```sh
+export SELOMMES_URL=http://localhost:8000
+```
+
+For a single command, use `--url` before `user` or `range`. Other global options
+include `--path` (defaults to `/selommes-socket-io/`, configurable via
+`SELOMMES_SOCKET_PATH`), `--timeout` (milliseconds, default 20000) and `--verbose`.
+
+### Find and edit a range
+
+```sh
+npm run selommes-client -- user list
+npm run selommes-client -- range list
+```
+
+`user list` prints each user's UID and name. Each `range list` row contains
+the **range UID first**, followed by the owner UID, start date, end date and
+label. For example, a weekend stay might appear as follows.
+
+```text
+11111111-1111-4111-8111-111111111111 22222222-2222-4222-8222-222222222222 2026-07-10 2026-07-12 Sam and Alex
+```
+
+Replace the sample UID with the first UUID from your row. Inspect the range,
+extend the stay and check the updated JSON.
+
+```sh
+RANGE_UID=11111111-1111-4111-8111-111111111111
+npm run selommes-client -- range get --uid "$RANGE_UID"
+npm run selommes-client -- range edit --uid "$RANGE_UID" --end 2026-07-14 --label "Sam and Alex (extended)"
+npm run selommes-client -- range get --uid "$RANGE_UID"
+```
+
+Supply at least one of `--start`, `--end`, `--label`, `--color` or `--user-uid`
+(to change the owner). Omitted fields keep their values.
+
+Dates in `YYYY-MM-DD` format mean midnight in your local time zone.
+`range list` displays UTC dates, so local midnight in Paris can appear as
+the previous day. Use `range get` to check the full timestamps. You can also
+pass ISO timestamps with an explicit offset. The end must be at or after the start.
+
+### Create a range
+
+Replace the example owner UID with one from `user list`. If you omit
+`--label` or `--color`, the range inherits the user's name or color respectively.
+
+```sh
+USER_UID=22222222-2222-4222-8222-222222222222
+npm run selommes-client -- range create --user-uid "$USER_UID" \
+  --start 2026-08-03 --end 2026-08-09 \
+  --label "Summer visit" --color '#287D65'
+```
+
+### Manage users
+
+```sh
+npm run selommes-client -- user create \
+  --name "Sam Lee" --email sam@example.com --color '#287D65'
+```
+
+Copy the returned `uid` into `USER_UID` before running these commands.
+You can change any combination of `--name`, `--email` and `--color`.
+
+```sh
+USER_UID=22222222-2222-4222-8222-222222222222
+npm run selommes-client -- user get --uid "$USER_UID"
+npm run selommes-client -- user edit --uid "$USER_UID" --name "Samuel Lee"
+```
+
+### Delete a range or user
+
+Verify the UID with `get` first. Run only the command for the record you
+intend to delete. The CLI does not prompt for confirmation.
+
+```sh
+npm run selommes-client -- range delete --uid "$RANGE_UID"
+npm run selommes-client -- user delete --uid "$USER_UID"
+```
+
+Both resources accept `update` as an alias for `edit` and `remove` for `delete`.
 
 ## Install and run the development version
 
